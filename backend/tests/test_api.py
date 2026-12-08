@@ -31,10 +31,36 @@ def test_health_and_root(client: TestClient):
     assert r.status_code == 200
     data = r.json()
     assert data["status"] == "ok"
+    assert data["database_status"] == "connected"
     assert data["ai_mode"] == "deterministic_demo"
 
     r_root = client.get("/")
     assert r_root.status_code == 200
+
+
+def test_cors_and_production_origin_settings(client: TestClient):
+    from app.core.config import Settings
+
+    prod_settings = Settings(
+        APP_ENV="production",
+        FRONTEND_ORIGIN="https://schemepilot-ai-kkh26.netlify.app/",
+        ALLOWED_ORIGINS="*, https://schemepilot-ai-kkh26.netlify.app",
+    )
+    assert prod_settings.cors_origins == ["https://schemepilot-ai-kkh26.netlify.app"]
+    assert "*" not in prod_settings.cors_origins
+
+    # Verify OPTIONS preflight & Authorization header support
+    preflight = client.options(
+        "/api/auth/demo-login",
+        headers={
+            "Origin": "http://localhost:5173",
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "Authorization, Content-Type",
+        },
+    )
+    assert preflight.status_code == 200
+    assert preflight.headers.get("access-control-allow-origin") == "http://localhost:5173"
+    assert preflight.headers.get("access-control-allow-credentials") == "true"
 
 
 def test_auth_demo_login_and_rbac(client: TestClient):
@@ -43,6 +69,11 @@ def test_auth_demo_login_and_rbac(client: TestClient):
     officer_token = r_officer.json()["access_token"]
     assert r_officer.json()["user"]["role"]["name"] == "officer"
 
+    # Verify /api/auth/me with returned Bearer JWT
+    r_me = client.get("/api/auth/me", headers=_auth_header(officer_token))
+    assert r_me.status_code == 200
+    assert r_me.json()["email"] == "officer@schemepilot.gov.in"
+
     r_admin = client.post("/api/auth/demo-login", json={"role": "admin"})
     assert r_admin.status_code == 200
     admin_token = r_admin.json()["access_token"]
@@ -50,7 +81,9 @@ def test_auth_demo_login_and_rbac(client: TestClient):
 
     r_eval = client.post("/api/auth/demo-login", json={"role": "evaluator"})
     assert r_eval.status_code == 200
+    eval_token = r_eval.json()["access_token"]
     assert r_eval.json()["user"]["role"]["name"] == "evaluator"
+    assert client.get("/api/auth/me", headers=_auth_header(eval_token)).status_code == 200
 
     # Officer cannot access admin audit logs
     r_forbidden = client.get("/api/admin/audit-logs", headers=_auth_header(officer_token))

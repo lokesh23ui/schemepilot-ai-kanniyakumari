@@ -18,7 +18,11 @@ services:
         sync: false
       - key: DATABASE_URL
         sync: false
+      - key: DIRECT_DATABASE_URL
+        sync: false
       - key: JWT_SECRET
         generateValue: true
       - key: FRONTEND_ORIGIN
+        sync: false
+      - key: ALLOWED_ORIGINS
         sync: false

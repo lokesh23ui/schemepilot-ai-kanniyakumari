@@ -13,6 +13,8 @@ import {
   Wallet,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { getApiConfigError } from "@/lib/api";
+import { BackendStatusPill } from "@/components/common/BackendStatusPill";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -22,6 +24,7 @@ export function LandingPage() {
   const navigate = useNavigate();
   const [loadingRole, setLoadingRole] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const configError = getApiConfigError();
 
   const handleDemo = async (role: "officer" | "admin" | "evaluator") => {
     setLoadingRole(role);
@@ -106,6 +109,11 @@ export function LandingPage() {
                 {error}
               </div>
             )}
+            {!error && configError && (
+              <div className="mt-4 rounded-lg border border-amber-300 bg-amber-50 px-4 py-2 text-sm text-amber-900">
+                {configError}
+              </div>
+            )}
 
             <div className="mt-7 flex flex-wrap items-center gap-3">
               <Button
@@ -135,7 +143,8 @@ export function LandingPage() {
               </Button>
             </div>
 
-            <div className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-xs font-medium text-slate-500">
+            <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-slate-500">
+              <BackendStatusPill />
               <span className="flex items-center gap-1.5">
                 <CheckCircle2 className="h-4 w-4 text-[#0D7377]" /> 19 Verified Central & TN Schemes
               </span>

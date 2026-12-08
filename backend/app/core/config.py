@@ -32,6 +32,10 @@ class Settings(BaseSettings):
     MAX_UPLOAD_BYTES: int = 10 * 1024 * 1024  # 10 MB
 
     @property
+    def is_production(self) -> bool:
+        return self.APP_ENV.strip().lower() == "production"
+
+    @property
     def normalized_database_url(self) -> str:
         url = self.DATABASE_URL.strip()
         if url.startswith("postgres://"):
@@ -51,20 +55,25 @@ class Settings(BaseSettings):
 
     @property
     def cors_origins(self) -> List[str]:
-        origins = [
-            "http://localhost:5173",
-            "http://127.0.0.1:5173",
-            "http://localhost:4173",
-        ]
-        if self.FRONTEND_ORIGIN:
-            for item in self.FRONTEND_ORIGIN.split(","):
+        origins: List[str] = []
+        if not self.is_production:
+            origins.extend([
+                "http://localhost:5173",
+                "http://127.0.0.1:5173",
+                "http://localhost:4173",
+            ])
+
+        for raw_list in (self.FRONTEND_ORIGIN, self.ALLOWED_ORIGINS):
+            if not raw_list:
+                continue
+            for item in raw_list.split(","):
                 cleaned = item.strip().rstrip("/")
-                if cleaned and cleaned not in origins:
-                    origins.append(cleaned)
-        if self.ALLOWED_ORIGINS:
-            for item in self.ALLOWED_ORIGINS.split(","):
-                cleaned = item.strip().rstrip("/")
-                if cleaned and cleaned not in origins:
+                if not cleaned:
+                    continue
+                if self.is_production and cleaned == "*":
+                    # Never allow wildcard CORS origins in production
+                    continue
+                if cleaned not in origins:
                     origins.append(cleaned)
         return origins
 

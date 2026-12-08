@@ -2,6 +2,8 @@ import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Landmark, ShieldCheck } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { getApiConfigError } from "@/lib/api";
+import { BackendStatusPill } from "@/components/common/BackendStatusPill";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -13,6 +15,7 @@ export function LoginPage() {
   const [password, setPassword] = useState("SchemePilot@2026");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const configError = getApiConfigError();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -43,7 +46,7 @@ export function LoginPage() {
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-slate-50 px-4 py-10">
-      <Link to="/" className="mb-6 flex items-center gap-2.5">
+      <Link to="/" className="mb-4 flex items-center gap-2.5">
         <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#0F2942] text-white">
           <Landmark className="h-5 w-5" />
         </div>
@@ -52,6 +55,16 @@ export function LoginPage() {
           <div className="text-xs text-[#0D7377]">Government Schemes Planning & Decision Support</div>
         </div>
       </Link>
+
+      <div className="mb-5">
+        <BackendStatusPill />
+      </div>
+
+      {configError && (
+        <div className="mb-5 w-full max-w-3xl rounded-lg border border-amber-300 bg-amber-50 px-4 py-2.5 text-xs text-amber-900">
+          {configError}
+        </div>
+      )}
 
       <div className="grid w-full max-w-3xl gap-6 md:grid-cols-2">
         <Card>

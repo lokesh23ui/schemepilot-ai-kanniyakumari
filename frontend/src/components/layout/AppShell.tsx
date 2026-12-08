@@ -21,6 +21,7 @@ import {
   X,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { BackendStatusPill } from "@/components/common/BackendStatusPill";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
@@ -236,6 +237,7 @@ export function AppShell() {
           </div>
 
           <div className="flex items-center gap-3">
+            <BackendStatusPill className="hidden md:inline-flex" />
             <Button variant="outline" size="sm" onClick={() => setTourOpen(true)}>
               <HelpCircle className="h-4 w-4 text-[#0D7377]" />
               <span className="hidden sm:inline">Evaluator Guided Tour</span>

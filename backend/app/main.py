@@ -5,6 +5,8 @@ from fastapi.responses import JSONResponse
 from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from slowapi.util import get_remote_address
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
 
 from app.api import auth, compliance, dashboard_admin, projects, roadmaps, schemes
 from app.core.config import get_settings
@@ -44,13 +46,33 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", "Accept", "Origin", "X-Requested-With"],
+    max_age=600,
 )
 
 
 @app.get("/health", tags=["Health"])
 def health_check():
+    db = SessionLocal()
+    try:
+        db.execute(text("SELECT 1"))
+        db_status = "connected"
+    except SQLAlchemyError:
+        return JSONResponse(
+            status_code=503,
+            content={
+                "status": "degraded",
+                "service": settings.APP_NAME,
+                "version": settings.APP_VERSION,
+                "environment": settings.APP_ENV,
+                "database_status": "disconnected",
+                "detail": "Database connectivity failure",
+            },
+        )
+    finally:
+        db.close()
+
     return {
         "status": "ok",
         "service": settings.APP_NAME,
@@ -59,6 +81,7 @@ def health_check():
         "demo_mode": settings.DEMO_MODE,
         "ai_mode": "gemini_live" if settings.ai_live_enabled else "deterministic_demo",
         "database_dialect": engine.dialect.name,
+        "database_status": db_status,
     }
 
 
@@ -72,11 +95,22 @@ def root():
     }
 
 
+@app.exception_handler(SQLAlchemyError)
+async def database_exception_handler(_request: Request, _exc: SQLAlchemyError):
+    return JSONResponse(
+        status_code=503,
+        content={"detail": "Database connectivity failure. Please verify database configuration and retry."},
+    )
+
+
 @app.exception_handler(Exception)
 async def unhandled_exception_handler(_request: Request, exc: Exception):
     return JSONResponse(
         status_code=500,
-        content={"detail": "Internal server error", "error": str(exc) if settings.APP_ENV != "production" else "Unexpected error"},
+        content={
+            "detail": "Internal server error",
+            "error": str(exc) if not settings.is_production else "Unexpected server error",
+        },
     )
 
 

@@ -52,22 +52,31 @@ export function LandingPage() {
               </span>
             </div>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
             {user ? (
-              <Button variant="teal" onClick={() => navigate("/dashboard")}>
-                Open Workspace <ArrowRight className="h-4 w-4" />
+              <Button variant="teal" size="sm" onClick={() => navigate("/dashboard")}>
+                Workspace <ArrowRight className="h-4 w-4" />
               </Button>
             ) : (
               <>
-                <Link to="/login" className="text-sm font-medium text-slate-700 hover:text-[#0F2942]">
-                  Officer Sign In
+                <Link to="/login" className="whitespace-nowrap text-xs font-medium text-slate-700 hover:text-[#0F2942] sm:text-sm">
+                  Sign In
                 </Link>
                 <Button
                   variant="teal"
+                  size="sm"
+                  className="whitespace-nowrap"
                   onClick={() => handleDemo("officer")}
                   disabled={loadingRole !== null}
                 >
-                  {loadingRole === "officer" ? "Signing in..." : "Launch Demo Workspace"}
+                  {loadingRole === "officer" ? (
+                    "Signing in..."
+                  ) : (
+                    <>
+                      <span className="sm:hidden">Demo</span>
+                      <span className="hidden sm:inline">Launch Demo Workspace</span>
+                    </>
+                  )}
                 </Button>
               </>
             )}
